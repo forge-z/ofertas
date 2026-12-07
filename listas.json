@@ -1,23 +1,62 @@
 [
   {
-    "loja": "amazon",
-    "nome": "Amazon",
-    "descricao": "Nossas listas e vitrines na Amazon: os produtos que a gente garimpa e indica.",
-    "cor": "#232f3e",
-    "url": ""
+    "loja": "shopee",
+    "nome": "Shopee",
+    "cor": "#ee4d2d",
+    "links": [
+      {"titulo": "Saúde", "url": "https://s.shopee.com.br/AUwAAJNc9W"},
+      {"titulo": "Acessórios da moda", "url": "https://s.shopee.com.br/2LaSRJadGj"},
+      {"titulo": "Casa", "url": "https://s.shopee.com.br/907MNZsuGT"},
+      {"titulo": "Roupas masculinas", "url": "https://s.shopee.com.br/3B9ZQroedm"},
+      {"titulo": "Calçados masculinos", "url": "https://s.shopee.com.br/3qPGE6KyF0"},
+      {"titulo": "Celulares e acessórios", "url": "https://s.shopee.com.br/1154quDkok"},
+      {"titulo": "Bagagem e viagem", "url": "https://s.shopee.com.br/9fN3AqKMGf"},
+      {"titulo": "Bolsas femininas", "url": "https://s.shopee.com.br/70MHzyphXd"},
+      {"titulo": "Roupas femininas", "url": "https://s.shopee.com.br/7fbynC5VeX"},
+      {"titulo": "Calçados femininos", "url": "https://s.shopee.com.br/4qHnQ1FUIL"},
+      {"titulo": "Bolsas masculinas", "url": "https://s.shopee.com.br/AKcjy8TswF"},
+      {"titulo": "Relógios", "url": "https://s.shopee.com.br/80EpBrP1kJ"},
+      {"titulo": "Áudio", "url": "https://s.shopee.com.br/40igQWHzTh"},
+      {"titulo": "Comidas e bebidas", "url": "https://s.shopee.com.br/2gDIq50fCN"},
+      {"titulo": "Beleza", "url": "https://s.shopee.com.br/LpO3nibfb"},
+      {"titulo": "Pets", "url": "https://s.shopee.com.br/4LLWpA2Zmo"},
+      {"titulo": "Mamãe e bebê", "url": "https://s.shopee.com.br/6fjRbSSxbn"},
+      {"titulo": "Games e acessórios", "url": "https://s.shopee.com.br/8AYFOEE2wr"},
+      {"titulo": "Moda bebê e infantil", "url": "https://s.shopee.com.br/50bDcQU65I"},
+      {"titulo": "Câmeras e drones", "url": "https://s.shopee.com.br/9V3cynaWoX"},
+      {"titulo": "Casa e construção", "url": "https://s.shopee.com.br/1BOV3UoFZY"},
+      {"titulo": "Atividades externas e esportes", "url": "https://s.shopee.com.br/4LLWpKFnEd"},
+      {"titulo": "Papelaria", "url": "https://s.shopee.com.br/2qWj2a3ys3"},
+      {"titulo": "Brinquedos e colecionáveis", "url": "https://s.shopee.com.br/AAJJm4BC0E"},
+      {"titulo": "Automotivo", "url": "https://s.shopee.com.br/9KkCmXnYxd"},
+      {"titulo": "Motocicletas", "url": "https://s.shopee.com.br/5Audotcgu8"},
+      {"titulo": "Livros e revistas", "url": "https://s.shopee.com.br/4qHnQIHQ6z"},
+      {"titulo": "Computadores e acessórios", "url": "https://s.shopee.com.br/4LLWpO5mzO"}
+    ]
   },
   {
     "loja": "mercadolivre",
     "nome": "Mercado Livre",
-    "descricao": "Página de seleção do Mercado Livre com os achados que valem a pena.",
     "cor": "#2d3277",
-    "url": ""
+    "links": [
+      {"titulo": "Fantasias", "url": "https://meli.la/2cGcxGX"},
+      {"titulo": "Jogos", "url": "https://meli.la/2qT6PWm"},
+      {"titulo": "Livros", "url": "https://meli.la/1vRs13j"},
+      {"titulo": "Música", "url": "https://meli.la/28BFGfo"},
+      {"titulo": "Desenho", "url": "https://meli.la/33KGGDo"},
+      {"titulo": "Bonecas e acessórios", "url": "https://meli.la/2PUuVB1"},
+      {"titulo": "Bonecos e acessórios", "url": "https://meli.la/2iPn5oZ"},
+      {"titulo": "Blocos de montar", "url": "https://meli.la/32KTFAJ"},
+      {"titulo": "Esportes e jogos externos", "url": "https://meli.la/2WT6Xh2"},
+      {"titulo": "Ciência", "url": "https://meli.la/2zdntHr"},
+      {"titulo": "Espaço", "url": "https://meli.la/2FduQ63"},
+      {"titulo": "Dinossauros", "url": "https://meli.la/31KNypj"}
+    ]
   },
   {
-    "loja": "shopee",
-    "nome": "Shopee",
-    "descricao": "Nossa lista na Shopee: ofertas do dia a dia com cupom quando tem.",
-    "cor": "#ee4d2d",
-    "url": ""
+    "loja": "amazon",
+    "nome": "Amazon",
+    "cor": "#232f3e",
+    "links": []
   }
 ]

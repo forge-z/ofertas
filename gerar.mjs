@@ -91,25 +91,34 @@ writeFileSync(join(saida, "vitrine.js"), JS);
 writeFileSync(join(saida, "ofertas.json"), JSON.stringify({ gerado_em: dados.gerado_em, total: ofertas.length, ofertas }, null, 0));
 
 // ---------- /listas/ ----------
-function cardLista(l) {
-  const pronto = String(l.url || "").trim();
-  const btn = pronto
-    ? `<a class="lista-btn" href="${esc(pronto)}" target="_blank" rel="sponsored nofollow noopener" style="background:${esc(l.cor || "#422567")}">Ver lista ↗</a>`
-    : `<span class="lista-btn lista-off">em breve</span>`;
-  return `<div class="lista-card"><div class="lista-topo" style="background:${esc(l.cor || "#422567")}">${esc(l.nome)}</div>
-  <div class="lista-corpo"><div class="lista-desc">${esc(l.descricao || "")}</div>${btn}</div></div>`;
+function linkLista(x) {
+  const url = String(x.url || "").trim();
+  if (!url) return "";
+  return `<a class="lista-link" href="${esc(url)}" target="_blank" rel="sponsored nofollow noopener">${esc(x.titulo || url)}<span class="lista-seta">↗</span></a>`;
 }
+
+function secaoLoja(l) {
+  const links = (l.links || []).filter((x) => String(x.url || "").trim());
+  const corpo = links.length
+    ? `<div class="lista-links">${links.map(linkLista).join("")}</div>`
+    : `<div class="lista-links"><span class="lista-link lista-off">em breve</span></div>`;
+  const contagem = links.length ? `${links.length} listas` : `em breve`;
+  return `<section class="lista-secao">
+  <div class="lista-cabeca" style="background:${esc(l.cor || "#422567")}"><span>${esc(l.nome)}</span><small>${contagem}</small></div>
+  ${corpo}</section>`;
+}
+
 if (LISTAS.length) {
   mkdirSync(join(saida, "listas"), { recursive: true });
   writeFileSync(join(saida, "listas", "index.html"), `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nossas listas — Festaz Ofertas</title>
-<meta name="description" content="Nossas listas na Amazon, no Mercado Livre e na Shopee.">
+<meta name="description" content="Nossas listas na Amazon, no Mercado Livre e na Shopee, por categoria.">
 <link rel="canonical" href="${base}/listas/">
 <link rel="stylesheet" href="/estilo.css?v=${VERSAO}"></head><body>
 <header><div class="wrap"><div class="hd"><a class="marca" href="/"><img class="marca-logo" src="/logo.svg" alt="Festaz" width="368" height="96"><span class="marca-tag">Ofertas</span></a><a class="nav-listas" href="/">ofertas</a></div></div></header>
-<div class="wrap"><h1>Nossas listas</h1><div class="sub">Páginas fixas de cada loja, com o que a gente seleciona e indica.</div>
-<div class="listas-grid">${LISTAS.map(cardLista).join("")}</div>
+<div class="wrap"><h1>Nossas listas</h1><div class="sub">Escolha por onde começar: cada link abre a seleção da loja.</div>
+${LISTAS.map(secaoLoja).join("")}
 <div class="aviso"><strong>Links de afiliado.</strong> Podemos receber comissão pelas compras feitas nos links acima, sem custo extra para você.</div>
 </div>
 <footer><div class="wrap"><strong>Festaz Ofertas</strong> — ofertas garimpadas em lojas parceiras. · atualizado em ${esc(dataBr(dados.gerado_em))}</div></footer></body></html>`);
