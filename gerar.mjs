@@ -4,6 +4,7 @@
  * Sem framework, sem dependencia: node gerar.mjs [entrada.json] [saida/]
  */
 import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join, dirname } from "node:path";
 
 const entrada = process.argv[2] || "ofertas.json";
@@ -27,6 +28,10 @@ const todosNichos = [...new Map(ofertas.flatMap((o) => nichos(o).map((n) => [n, 
 const CSS = readFileSync("estilo.css", "utf8");
 const JS = readFileSync("vitrine.js", "utf8");
 
+// Cache-busting: o nginx manda css/js com max-age de 7 dias; sem versao no
+// nome o navegador (e o Cloudflare) continua servindo o estilo antigo.
+const VERSAO = createHash("sha1").update(CSS + JS).digest("hex").slice(0, 8);
+
 function card(o) {
   const d = desconto(o);
   const foto = o.imagem
@@ -47,7 +52,7 @@ function pagina({ titulo, descricao, corpo, raiz = "", nichosAtivos = [], nichoA
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(titulo)}</title><meta name="description" content="${esc(descricao)}">
 <link rel="canonical" href="${base}${raiz.replace(/^\/\.\./, "")}">
-<link rel="stylesheet" href="${raiz}estilo.css"></head><body>
+<link rel="stylesheet" href="${raiz}estilo.css?v=${VERSAO}"></head><body>
 <header><div class="wrap"><div class="hd">
 <a class="marca" href="/"><img class="marca-logo" src="/logo.svg" alt="Festaz" width="368" height="96"><span class="marca-tag">Ofertas</span></a>
 <div class="busca"><input id="busca" type="search" placeholder="Buscar oferta…" autocomplete="off"></div>
@@ -97,7 +102,7 @@ for (const o of ofertas) {
 <title>${esc(o.titulo)} por ${dinheiro(o.preco)} — Festaz Ofertas</title>
 <meta name="description" content="${esc(o.titulo)} por ${dinheiro(o.preco)} na ${esc(o.loja)}.">
 <link rel="canonical" href="${base}/oferta/${esc(o.id)}/">
-<link rel="stylesheet" href="/estilo.css"></head><body>
+<link rel="stylesheet" href="/estilo.css?v=${VERSAO}"></head><body>
 <header><div class="wrap"><div class="hd"><a class="marca" href="/"><img class="marca-logo" src="/logo.svg" alt="Festaz" width="368" height="96"><span class="marca-tag">Ofertas</span></a></div></div></header>
 <div class="wrap"><div class="detalhe"><div><div class="foto2">${foto}</div></div><div>
 <h1>${esc(o.titulo)}</h1><div class="meta">${tags}<span class="tag">${esc(o.loja)}</span></div>
