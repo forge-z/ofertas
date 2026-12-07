@@ -1,0 +1,115 @@
+#!/usr/bin/env node
+/**
+ * Gera o site estatico de ofertas a partir de ofertas.json.
+ * Sem framework, sem dependencia: node gerar.mjs [entrada.json] [saida/]
+ */
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { join, dirname } from "node:path";
+
+const entrada = process.argv[2] || "ofertas.json";
+const saida = process.argv[3] || "public";
+const base = process.env.SITE_URL || "https://ofertas.festaz.com.br";
+const dados = JSON.parse(readFileSync(entrada, "utf8"));
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const dinheiro = (n) => (Number(n) > 0 ? "R$ " + Number(n).toFixed(2).replace(".", ",") : "");
+const desconto = (o) => {
+  const de = Number(o.preco_antigo), por = Number(o.preco);
+  return de > por && por > 0 ? "-" + Math.round((1 - por / de) * 100) + "%" : "";
+};
+const nichos = (o) => String(o.nichos || "").split(",").map((n) => n.trim()).filter(Boolean);
+const slugNicho = (n) => n.normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase();
+
+const ofertas = (dados.ofertas || []).filter((o) => Number(o.preco) > 0 && o.url);
+const todosNichos = [...new Map(ofertas.flatMap((o) => nichos(o).map((n) => [n, { nome: n, slug: slugNicho(n) }])).map(([, v]) => [v.slug, v])).values()]
+  .sort((a, b) => a.nome.localeCompare(b.nome));
+
+const CSS = readFileSync("estilo.css", "utf8");
+const JS = readFileSync("vitrine.js", "utf8");
+
+function card(o) {
+  const d = desconto(o);
+  const foto = o.imagem
+    ? `<img src="${esc(o.imagem)}" alt="${esc(o.titulo)}" loading="lazy" referrerpolicy="no-referrer">`
+    : `<span class="vazio">sem imagem</span>`;
+  const de = Number(o.preco_antigo) > Number(o.preco) ? `<div class="de">${dinheiro(o.preco_antigo)}</div>` : "";
+  return `<a class="card" href="/oferta/${esc(o.id)}/" data-nichos="${esc(nichos(o).join(","))}" data-titulo="${esc(String(o.titulo).toLowerCase())}">
+  <div class="foto">${foto}${d ? `<span class="desc">${d}</span>` : ""}</div>
+  <div class="corpo"><div class="tit">${esc(o.titulo)}</div>${de}<div class="preco">${dinheiro(o.preco)}</div>
+  <div class="loja"><span>${esc(o.loja)}</span><span class="btnver">Ver →</span></div></div></a>`;
+}
+
+function pagina({ titulo, descricao, corpo, raiz = "", nichosAtivos = [], nichoAtual = null }) {
+  const chips = [`<a class="chip${nichoAtual ? "" : " on"}" href="${raiz}">Todas</a>`]
+    .concat(todosNichos.map((n) => `<a class="chip${n.slug === nichoAtual ? " on" : ""}" href="${raiz}nicho/${n.slug}/">${esc(n.nome)}</a>`))
+    .join("");
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(titulo)}</title><meta name="description" content="${esc(descricao)}">
+<link rel="canonical" href="${base}${raiz.replace(/^\/\.\./, "")}">
+<link rel="stylesheet" href="${raiz}estilo.css"></head><body>
+<header><div class="wrap"><div class="hd">
+<a class="marca" href="/"><span class="logo">✦</span><span>Festaz Ofertas<small>festaz.com.br</small></span></a>
+<div class="busca"><input id="busca" type="search" placeholder="Buscar oferta…" autocomplete="off"></div>
+</div><nav class="nichos">${chips}</nav></div></header>
+<div class="wrap">${corpo}
+<div class="aviso"><strong>Links de afiliado.</strong> Este site pode receber comissão pelas compras feitas nos links acima, sem custo extra para você. Preços e disponibilidade são do momento da coleta e podem mudar sem aviso.</div>
+</div>
+<footer><div class="wrap"><strong>Festaz Ofertas</strong> — ofertas garimpadas em lojas parceiras. ${ofertas.length} ofertas · atualizado em ${esc(String(dados.gerado_em || "").slice(0, 16).replace("T", " "))} UTC</div></footer>
+<script>${JS}</script></body></html>`;
+}
+
+rmSync(saida, { recursive: true, force: true });
+mkdirSync(saida, { recursive: true });
+writeFileSync(join(saida, "estilo.css"), CSS);
+writeFileSync(join(saida, "vitrine.js"), JS);
+writeFileSync(join(saida, "ofertas.json"), JSON.stringify({ gerado_em: dados.gerado_em, total: ofertas.length, ofertas }, null, 0));
+
+writeFileSync(join(saida, "index.html"), pagina({
+  titulo: "Festaz Ofertas — ofertas com desconto todos os dias",
+  descricao: `${ofertas.length} ofertas garimpadas em lojas parceiras, com filtro por nicho.`,
+  corpo: `<h1>Ofertas de hoje</h1><div class="sub">${ofertas.length} ofertas garimpadas nas últimas horas, com filtro por nicho.</div><div class="grid">${ofertas.map(card).join("")}</div>`,
+}));
+
+for (const n of todosNichos) {
+  const lista = ofertas.filter((o) => nichos(o).includes(n.nome));
+  if (!lista.length) continue;
+  mkdirSync(join(saida, "nicho", n.slug), { recursive: true });
+  writeFileSync(join(saida, "nicho", n.slug, "index.html"), pagina({
+    titulo: `Ofertas de ${n.nome} com desconto — Festaz Ofertas`,
+    descricao: `${lista.length} ofertas de ${n.nome} garimpadas em lojas parceiras.`,
+    raiz: "../../", nichoAtual: n.slug,
+    corpo: `<h1>Ofertas de ${esc(n.nome)}</h1><div class="sub">${lista.length} ofertas de ${esc(n.nome)} com desconto.</div><div class="grid">${lista.map(card).join("")}</div>`,
+  }));
+}
+
+const urls = [];
+for (const o of ofertas) {
+  const dir = join(saida, "oferta", o.id);
+  mkdirSync(dir, { recursive: true });
+  const foto = o.imagem ? `<img src="${esc(o.imagem)}" alt="${esc(o.titulo)}" referrerpolicy="no-referrer">` : `<span class="vazio">sem imagem</span>`;
+  const de = Number(o.preco_antigo) > Number(o.preco) ? `<div class="de">${dinheiro(o.preco_antigo)}</div>` : "";
+  const rel = ofertas.filter((x) => x.id !== o.id && nichos(x).some((n) => nichos(o).includes(n))).slice(0, 6);
+  const tags = nichos(o).map((n) => `<a class="tag" href="/nicho/${slugNicho(n)}/">${esc(n)}</a>`).join("");
+  writeFileSync(join(dir, "index.html"), `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(o.titulo)} por ${dinheiro(o.preco)} — Festaz Ofertas</title>
+<meta name="description" content="${esc(o.titulo)} por ${dinheiro(o.preco)} na ${esc(o.loja)}.">
+<link rel="canonical" href="${base}/oferta/${esc(o.id)}/">
+<link rel="stylesheet" href="/estilo.css"></head><body>
+<header><div class="wrap"><div class="hd"><a class="marca" href="/"><span class="logo">✦</span><span>Festaz Ofertas<small>festaz.com.br</small></span></a></div></div></header>
+<div class="wrap"><div class="detalhe"><div><div class="foto2">${foto}</div></div><div>
+<h1>${esc(o.titulo)}</h1><div class="meta">${tags}<span class="tag">${esc(o.loja)}</span></div>
+<div style="margin-top:18px">${de}<div class="preco" style="font-size:32px">${dinheiro(o.preco)}</div></div>
+<a class="cta" href="${esc(o.url)}" target="_blank" rel="sponsored nofollow noopener">Ver oferta na ${esc(o.loja)} ↗</a>
+<div class="aviso">Preço coletado em ${esc(String(o.criado_em || "").slice(0, 10))} e sujeito a alteração. Link de afiliado: o Festaz pode receber comissão, sem custo extra para você.</div>
+</div></div><h2 class="rel">Ofertas parecidas</h2><div class="grid">${rel.map(card).join("")}</div></div>
+<footer><div class="wrap"><strong>Festaz Ofertas</strong> — ofertas garimpadas em lojas parceiras.</div></footer></body></html>`);
+  urls.push(`/oferta/${o.id}/`);
+}
+
+urls.push("/");
+for (const n of todosNichos) urls.push(`/nicho/${n.slug}/`);
+writeFileSync(join(saida, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${base}${u}</loc></url>`).join("")}</urlset>`);
+writeFileSync(join(saida, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`);
+console.log(`site gerado: ${ofertas.length} ofertas, ${todosNichos.length} nichos, ${urls.length} URLs`);
