@@ -6,7 +6,8 @@ set -u
 URL="${CATALOGO_URL:-https://raw.githubusercontent.com/forge-z/ofertas/main/ofertas.json}"
 APP="${APP_DIR:-/app}"
 DEST="${WEB_DIR:-/usr/share/nginx/html}"
-TMP="$(mktemp -t ofertas.XXXXXX.json)"
+# BusyBox (Alpine) nao aceita "mktemp -t nome.XXXX.json": usa caminho fixo com PID.
+TMP="/tmp/ofertas.$$.json"
 
 echo "[atualizar] baixando $URL"
 if ! curl -fsS -m 60 "$URL" -o "$TMP"; then
