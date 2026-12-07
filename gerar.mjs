@@ -21,14 +21,15 @@ try {
 }
 
 /** Data/hora no fuso de Brasilia: o site e brasileiro, nao publica UTC. */
+// Sem Intl: o node do Alpine vem sem ICU completo e toLocaleString caia para
+// ingles ("12/07/2026, 02:45 PM"). Conta em UTC-3 na mao, formato fixo.
 const dataBr = (iso) => {
-  const d = new Date(String(iso || ""));
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("pt-BR", {
-    timeZone: "America/Sao_Paulo",
-    day: "2-digit", month: "2-digit", year: "numeric",
-    hour: "2-digit", minute: "2-digit",
-  }) + " (Brasília)";
+  const ms = Date.parse(String(iso || ""));
+  if (Number.isNaN(ms)) return "";
+  const d = new Date(ms - 3 * 3600 * 1000);
+  const p = (n) => String(n).padStart(2, "0");
+  return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}, ` +
+    `${p(d.getUTCHours())}:${p(d.getUTCMinutes())} (Brasília)`;
 };
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
