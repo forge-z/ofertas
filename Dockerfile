@@ -2,7 +2,7 @@
 # sem servico rodando, sem banco na VPS, sem framework.
 FROM node:22-alpine AS build
 WORKDIR /app
-COPY gerar.mjs estilo.css vitrine.js ofertas.json ./
+COPY gerar.mjs estilo.css vitrine.js ofertas.json logo.svg ./
 RUN node gerar.mjs ofertas.json public
 
 FROM nginx:1.27-alpine

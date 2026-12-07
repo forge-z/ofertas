@@ -3,7 +3,7 @@
  * Gera o site estatico de ofertas a partir de ofertas.json.
  * Sem framework, sem dependencia: node gerar.mjs [entrada.json] [saida/]
  */
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 
 const entrada = process.argv[2] || "ofertas.json";
@@ -49,7 +49,7 @@ function pagina({ titulo, descricao, corpo, raiz = "", nichosAtivos = [], nichoA
 <link rel="canonical" href="${base}${raiz.replace(/^\/\.\./, "")}">
 <link rel="stylesheet" href="${raiz}estilo.css"></head><body>
 <header><div class="wrap"><div class="hd">
-<a class="marca" href="/"><span class="logo">✦</span><span>Festaz Ofertas<small>festaz.com.br</small></span></a>
+<a class="marca" href="/"><img class="marca-logo" src="/logo.svg" alt="Festaz" width="368" height="96"><span class="marca-tag">Ofertas</span></a>
 <div class="busca"><input id="busca" type="search" placeholder="Buscar oferta…" autocomplete="off"></div>
 </div><nav class="nichos">${chips}</nav></div></header>
 <div class="wrap">${corpo}
@@ -62,13 +62,14 @@ function pagina({ titulo, descricao, corpo, raiz = "", nichosAtivos = [], nichoA
 rmSync(saida, { recursive: true, force: true });
 mkdirSync(saida, { recursive: true });
 writeFileSync(join(saida, "estilo.css"), CSS);
+copyFileSync("logo.svg", join(saida, "logo.svg"));
 writeFileSync(join(saida, "vitrine.js"), JS);
 writeFileSync(join(saida, "ofertas.json"), JSON.stringify({ gerado_em: dados.gerado_em, total: ofertas.length, ofertas }, null, 0));
 
 writeFileSync(join(saida, "index.html"), pagina({
   titulo: "Festaz Ofertas — ofertas com desconto todos os dias",
   descricao: `${ofertas.length} ofertas garimpadas em lojas parceiras, com filtro por nicho.`,
-  corpo: `<h1>Ofertas de hoje</h1><div class="sub">${ofertas.length} ofertas garimpadas nas últimas horas, com filtro por nicho.</div><div class="grid">${ofertas.map(card).join("")}</div>`,
+  corpo: `<h1>Ofertas de hoje</h1><div class="sub">${ofertas.length} ofertas garimpadas nas últimas horas, com filtro por categoria.</div><div class="grid">${ofertas.map(card).join("")}</div>`,
 }));
 
 for (const n of todosNichos) {
@@ -97,7 +98,7 @@ for (const o of ofertas) {
 <meta name="description" content="${esc(o.titulo)} por ${dinheiro(o.preco)} na ${esc(o.loja)}.">
 <link rel="canonical" href="${base}/oferta/${esc(o.id)}/">
 <link rel="stylesheet" href="/estilo.css"></head><body>
-<header><div class="wrap"><div class="hd"><a class="marca" href="/"><span class="logo">✦</span><span>Festaz Ofertas<small>festaz.com.br</small></span></a></div></div></header>
+<header><div class="wrap"><div class="hd"><a class="marca" href="/"><img class="marca-logo" src="/logo.svg" alt="Festaz" width="368" height="96"><span class="marca-tag">Ofertas</span></a></div></div></header>
 <div class="wrap"><div class="detalhe"><div><div class="foto2">${foto}</div></div><div>
 <h1>${esc(o.titulo)}</h1><div class="meta">${tags}<span class="tag">${esc(o.loja)}</span></div>
 <div style="margin-top:18px">${de}<div class="preco" style="font-size:32px">${dinheiro(o.preco)}</div></div>
