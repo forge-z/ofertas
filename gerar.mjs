@@ -11,6 +11,14 @@ const entrada = process.argv[2] || "ofertas.json";
 const saida = process.argv[3] || "public";
 const base = process.env.SITE_URL || "https://ofertas.festaz.com.br";
 const dados = JSON.parse(readFileSync(entrada, "utf8"));
+// Listas fixas das lojas (Amazon, Mercado Livre, Shopee). O link entra aqui;
+// enquanto estiver vazio o card aparece como "em breve" em vez de link morto.
+let LISTAS = [];
+try {
+  LISTAS = JSON.parse(readFileSync("listas.json", "utf8"));
+} catch {
+  LISTAS = [];
+}
 
 /** Data/hora no fuso de Brasilia: o site e brasileiro, nao publica UTC. */
 const dataBr = (iso) => {
@@ -66,7 +74,7 @@ function pagina({ titulo, descricao, corpo, raiz = "", nichosAtivos = [], nichoA
 <link rel="stylesheet" href="${raiz}estilo.css?v=${VERSAO}"></head><body>
 <header><div class="wrap"><div class="hd">
 <a class="marca" href="/"><img class="marca-logo" src="/logo.svg" alt="Festaz" width="368" height="96"><span class="marca-tag">Ofertas</span></a>
-<div class="busca"><input id="busca" type="search" placeholder="Buscar oferta…" autocomplete="off"></div>
+<div class="busca"><input id="busca" type="search" placeholder="Buscar oferta…" autocomplete="off"></div><a class="nav-listas" href="${raiz}listas/">Nossas listas</a>
 </div><nav class="nichos">${chips}</nav></div></header>
 <div class="wrap">${corpo}
 <div class="aviso"><strong>Links de afiliado.</strong> Este site pode receber comissão pelas compras feitas nos links acima, sem custo extra para você. Preços e disponibilidade são do momento da coleta e podem mudar sem aviso.</div>
@@ -81,6 +89,31 @@ writeFileSync(join(saida, "estilo.css"), CSS);
 copyFileSync("logo.svg", join(saida, "logo.svg"));
 writeFileSync(join(saida, "vitrine.js"), JS);
 writeFileSync(join(saida, "ofertas.json"), JSON.stringify({ gerado_em: dados.gerado_em, total: ofertas.length, ofertas }, null, 0));
+
+// ---------- /listas/ ----------
+function cardLista(l) {
+  const pronto = String(l.url || "").trim();
+  const btn = pronto
+    ? `<a class="lista-btn" href="${esc(pronto)}" target="_blank" rel="sponsored nofollow noopener" style="background:${esc(l.cor || "#422567")}">Ver lista ↗</a>`
+    : `<span class="lista-btn lista-off">em breve</span>`;
+  return `<div class="lista-card"><div class="lista-topo" style="background:${esc(l.cor || "#422567")}">${esc(l.nome)}</div>
+  <div class="lista-corpo"><div class="lista-desc">${esc(l.descricao || "")}</div>${btn}</div></div>`;
+}
+if (LISTAS.length) {
+  mkdirSync(join(saida, "listas"), { recursive: true });
+  writeFileSync(join(saida, "listas", "index.html"), `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nossas listas — Festaz Ofertas</title>
+<meta name="description" content="Nossas listas na Amazon, no Mercado Livre e na Shopee.">
+<link rel="canonical" href="${base}/listas/">
+<link rel="stylesheet" href="/estilo.css?v=${VERSAO}"></head><body>
+<header><div class="wrap"><div class="hd"><a class="marca" href="/"><img class="marca-logo" src="/logo.svg" alt="Festaz" width="368" height="96"><span class="marca-tag">Ofertas</span></a><a class="nav-listas" href="/">ofertas</a></div></div></header>
+<div class="wrap"><h1>Nossas listas</h1><div class="sub">Páginas fixas de cada loja, com o que a gente seleciona e indica.</div>
+<div class="listas-grid">${LISTAS.map(cardLista).join("")}</div>
+<div class="aviso"><strong>Links de afiliado.</strong> Podemos receber comissão pelas compras feitas nos links acima, sem custo extra para você.</div>
+</div>
+<footer><div class="wrap"><strong>Festaz Ofertas</strong> — ofertas garimpadas em lojas parceiras. · atualizado em ${esc(dataBr(dados.gerado_em))}</div></footer></body></html>`);
+}
 
 writeFileSync(join(saida, "index.html"), pagina({
   titulo: "Festaz Ofertas — ofertas com desconto todos os dias",
@@ -126,6 +159,7 @@ for (const o of ofertas) {
 }
 
 urls.push("/");
+if (LISTAS.length) urls.push("/listas/");
 for (const n of todosNichos) urls.push(`/nicho/${n.slug}/`);
 writeFileSync(join(saida, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${base}${u}</loc></url>`).join("")}</urlset>`);
 writeFileSync(join(saida, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`);

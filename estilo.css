@@ -42,3 +42,13 @@ footer strong{color:var(--tinta)}
 .cta{display:inline-block;background:var(--fogo);color:#fff;font-weight:800;padding:14px 22px;border-radius:12px;font-size:15px;margin-top:14px}
 .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--tinta2)}
 .tag{border:1px solid var(--linha);border-radius:999px;padding:3px 10px;background:#fff}
+
+.nav-listas{margin-left:12px;padding:8px 12px;border:1px solid var(--linha);border-radius:10px;background:#fff;font-size:13px;font-weight:700;color:#422567;white-space:nowrap}
+.listas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;padding:8px 0 30px}
+.lista-card{background:#fff;border:1px solid var(--linha);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.lista-topo{padding:18px;color:#fff;font-weight:800;font-size:18px;letter-spacing:-.02em}
+.lista-corpo{padding:16px;display:flex;flex-direction:column;gap:14px;flex:1}
+.lista-desc{font-size:13.5px;color:var(--tinta2);line-height:1.5}
+.lista-btn{margin-top:auto;text-align:center;color:#fff;font-weight:800;padding:11px 16px;border-radius:11px;font-size:14px}
+.lista-off{background:#ddd3c4;color:#6b6257}
+@media(max-width:620px){.hd{flex-wrap:wrap}.nav-listas{margin-left:0}}

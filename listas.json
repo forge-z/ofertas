@@ -1,0 +1,23 @@
+[
+  {
+    "loja": "amazon",
+    "nome": "Amazon",
+    "descricao": "Nossas listas e vitrines na Amazon: os produtos que a gente garimpa e indica.",
+    "cor": "#232f3e",
+    "url": ""
+  },
+  {
+    "loja": "mercadolivre",
+    "nome": "Mercado Livre",
+    "descricao": "Página de seleção do Mercado Livre com os achados que valem a pena.",
+    "cor": "#2d3277",
+    "url": ""
+  },
+  {
+    "loja": "shopee",
+    "nome": "Shopee",
+    "descricao": "Nossa lista na Shopee: ofertas do dia a dia com cupom quando tem.",
+    "cor": "#ee4d2d",
+    "url": ""
+  }
+]
