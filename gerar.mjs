@@ -12,6 +12,17 @@ const saida = process.argv[3] || "public";
 const base = process.env.SITE_URL || "https://ofertas.festaz.com.br";
 const dados = JSON.parse(readFileSync(entrada, "utf8"));
 
+/** Data/hora no fuso de Brasilia: o site e brasileiro, nao publica UTC. */
+const dataBr = (iso) => {
+  const d = new Date(String(iso || ""));
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit",
+  }) + " (Brasília)";
+};
+
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const dinheiro = (n) => (Number(n) > 0 ? "R$ " + Number(n).toFixed(2).replace(".", ",") : "");
 const desconto = (o) => {
@@ -60,7 +71,7 @@ function pagina({ titulo, descricao, corpo, raiz = "", nichosAtivos = [], nichoA
 <div class="wrap">${corpo}
 <div class="aviso"><strong>Links de afiliado.</strong> Este site pode receber comissão pelas compras feitas nos links acima, sem custo extra para você. Preços e disponibilidade são do momento da coleta e podem mudar sem aviso.</div>
 </div>
-<footer><div class="wrap"><strong>Festaz Ofertas</strong> — ofertas garimpadas em lojas parceiras. ${ofertas.length} ofertas · atualizado em ${esc(String(dados.gerado_em || "").slice(0, 16).replace("T", " "))} UTC</div></footer>
+<footer><div class="wrap"><strong>Festaz Ofertas</strong> — ofertas garimpadas em lojas parceiras. ${ofertas.length} ofertas · atualizado em ${esc(dataBr(dados.gerado_em))}</div></footer>
 <script>${JS}</script></body></html>`;
 }
 
