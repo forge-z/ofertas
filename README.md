@@ -12,6 +12,10 @@ Nao ha servico nem banco nesta imagem: `ofertas.json` entra e sai HTML estatico.
 
 Paginas geradas: home, uma por nicho (`/nicho/<slug>/`), uma por oferta (`/oferta/<id>/`), `sitemap.xml` e `robots.txt`.
 
+Home e nicho levam no HTML so os 24 primeiros cards; o `vitrine.js` busca o resto em `/ofertas.json` conforme a rolagem (e a busca filtra sobre a lista completa). O HTML do card esta so no `vitrine.js` (`Vitrine.card`); o `gerar.mjs` executa esse arquivo com `node:vm` e usa a mesma funcao. Nos cards a foto da Amazon vira miniatura (`._AC_SL320_.`); a pagina da oferta usa a foto cheia.
+
+`grupos.json`: link do grupo de WhatsApp (`padrao` para a home e `nichos.<nome>` por nicho). URL vazia = sem faixa; so vale `https://chat.whatsapp.com/...`. Todo arquivo lido pelo gerador precisa estar nas duas linhas `COPY` do `Dockerfile`.
+
 ## Regras de conteudo
 
 - Todo link de oferta sai com `rel="sponsored nofollow"` e a tag de afiliado vem do proprio afiliado (`tag=festaz08-20`).
