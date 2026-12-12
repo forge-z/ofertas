@@ -24,13 +24,16 @@ try {
 /** Data/hora no fuso de Brasilia: o site e brasileiro, nao publica UTC. */
 // Sem Intl: o node do Alpine vem sem ICU completo e toLocaleString caia para
 // ingles ("12/07/2026, 02:45 PM"). Conta em UTC-3 na mao, formato fixo.
-const dataBr = (iso) => {
+// America/Sao_Paulo esta fixo em UTC-3 (sem horario de verao desde 2019).
+// coleta=true: "11/12/2026 às 21h52", para a linha junto ao preco da oferta.
+const dataBr = (iso, coleta = false) => {
   const ms = Date.parse(String(iso || ""));
   if (Number.isNaN(ms)) return "";
   const d = new Date(ms - 3 * 3600 * 1000);
   const p = (n) => String(n).padStart(2, "0");
-  return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}, ` +
-    `${p(d.getUTCHours())}:${p(d.getUTCMinutes())} (Brasília)`;
+  const dia = `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+  if (coleta) return `${dia} às ${p(d.getUTCHours())}h${p(d.getUTCMinutes())}`;
+  return `${dia}, ${p(d.getUTCHours())}:${p(d.getUTCMinutes())} (Brasília)`;
 };
 
 const CSS = readFileSync("estilo.css", "utf8");
@@ -71,8 +74,13 @@ try {
 }
 const grupoDe = (lista) => lista.map((n) => GRUPOS.nichos[n]).find(Boolean) || GRUPOS.padrao;
 const faixaGrupo = (url) => url
-  ? `<div class="whats">Receba estas ofertas no WhatsApp — <a href="${esc(url)}" target="_blank" rel="noopener">Entrar no grupo</a></div>`
+  ? `<div class="whats"><a href="${esc(url)}" target="_blank" rel="noopener">Receber ofertas no WhatsApp</a></div>`
   : "";
+// "desconto" so quando ha preco anterior maior que o atual.
+const temDesconto = (o) => Number(o.preco_antigo) > Number(o.preco);
+// Texto do botao da loja: nome humano; loja desconhecida = "Ver na loja".
+const LOJAS = { amazon: "Ver na Amazon", mercadolivre: "Ver no Mercado Livre", shopee: "Ver na Shopee" };
+const verNaLoja = (loja) => LOJAS[String(loja || "").toLowerCase().replace(/[^a-z]/g, "")] || "Ver na loja";
 
 // Home e nicho: so o primeiro lote vai no HTML; o resto o vitrine.js busca em
 // /ofertas.json (mesma ordem) conforme a rolagem. Sem JS, o lote fica visivel.
@@ -147,20 +155,21 @@ ${LISTAS.map(secaoLoja).join("")}
 }
 
 writeFileSync(join(saida, "index.html"), pagina({
-  titulo: "Festaz Ofertas — ofertas com desconto todos os dias",
+  titulo: "Festaz Ofertas — ofertas recentes de lojas parceiras",
   descricao: `${ofertas.length} ofertas garimpadas em lojas parceiras, com filtro por nicho.`,
-  corpo: `<h1>Ofertas de hoje</h1><div class="sub">${ofertas.length} ofertas garimpadas nas últimas horas, com filtro por categoria.</div>${faixaGrupo(GRUPOS.padrao)}${grade(ofertas)}`,
+  corpo: `<h1>Ofertas recentes</h1><div class="sub">${ofertas.length} ofertas garimpadas em lojas parceiras, com filtro por categoria.</div>${faixaGrupo(GRUPOS.padrao)}${grade(ofertas)}`,
 }));
 
 for (const n of todosNichos) {
   const lista = ofertas.filter((o) => nichos(o).includes(n.nome));
   if (!lista.length) continue;
+  const todasComDesconto = lista.every(temDesconto);
   mkdirSync(join(saida, "nicho", n.slug), { recursive: true });
   writeFileSync(join(saida, "nicho", n.slug, "index.html"), pagina({
-    titulo: `Ofertas de ${n.nome} com desconto — Festaz Ofertas`,
+    titulo: `Ofertas de ${n.nome}${todasComDesconto ? " com desconto" : ""} — Festaz Ofertas`,
     descricao: `${lista.length} ofertas de ${n.nome} garimpadas em lojas parceiras.`,
     raiz: "../../", nichoAtual: n.slug,
-    corpo: `<h1>Ofertas de ${esc(n.nome)}</h1><div class="sub">${lista.length} ofertas de ${esc(n.nome)} com desconto.</div>${faixaGrupo(grupoDe([n.nome]))}${grade(lista, n.nome)}`,
+    corpo: `<h1>Ofertas de ${esc(n.nome)}</h1><div class="sub">${lista.length} ofertas de ${esc(n.nome)}${todasComDesconto ? " com desconto" : ""}.</div>${faixaGrupo(grupoDe([n.nome]))}${grade(lista, n.nome)}`,
   }));
 }
 
@@ -169,7 +178,8 @@ for (const o of ofertas) {
   const dir = join(saida, "oferta", o.id);
   mkdirSync(dir, { recursive: true });
   const foto = o.imagem ? `<img src="${esc(o.imagem)}" alt="${esc(o.titulo)}" referrerpolicy="no-referrer">` : `<span class="vazio">sem imagem</span>`;
-  const de = Number(o.preco_antigo) > Number(o.preco) ? `<div class="de">${dinheiro(o.preco_antigo)}</div>` : "";
+  const de = temDesconto(o) ? `<div class="de">${dinheiro(o.preco_antigo)}</div>` : "";
+  const coleta = dataBr(o.criado_em, true);
   const rel = ofertas.filter((x) => x.id !== o.id && nichos(x).some((n) => nichos(o).includes(n))).slice(0, 6);
   const tags = nichos(o).map((n) => `<a class="tag" href="/nicho/${slugNicho(n)}/">${esc(n)}</a>`).join("");
   writeFileSync(join(dir, "index.html"), `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
@@ -181,10 +191,10 @@ for (const o of ofertas) {
 <header><div class="wrap"><div class="hd"><a class="marca" href="/"><img class="marca-logo" src="/logo.svg" alt="Festaz" width="368" height="96"><span class="marca-tag">Ofertas</span></a></div></div></header>
 <div class="wrap"><div class="detalhe"><div><div class="foto2">${foto}</div></div><div>
 <h1>${esc(o.titulo)}</h1><div class="meta">${tags}<span class="tag">${esc(o.loja)}</span></div>
-<div style="margin-top:18px">${de}<div class="preco" style="font-size:32px">${dinheiro(o.preco)}</div></div>
-<a class="cta" href="${esc(o.url)}" target="_blank" rel="sponsored nofollow noopener">Ver oferta na ${esc(o.loja)} ↗</a>
-<div class="aviso">Preço coletado em ${esc(String(o.criado_em || "").slice(0, 10))} e sujeito a alteração. Link de afiliado: o Festaz pode receber comissão, sem custo extra para você.</div>
-</div></div>${faixaGrupo(grupoDe(nichos(o)))}<h2 class="rel">Ofertas parecidas</h2><div class="grid">${rel.map(card).join("")}</div></div>
+<div style="margin-top:18px">${de}<div class="preco" style="font-size:32px">${dinheiro(o.preco)}</div>${coleta ? `<div class="coleta">Coletado em ${esc(coleta)} · Confira na loja</div>` : ""}</div>
+<a class="cta" href="${esc(o.url)}" target="_blank" rel="sponsored nofollow noopener">${verNaLoja(o.loja)} ↗</a>
+${faixaGrupo(grupoDe(nichos(o)))}<div class="aviso">Preço sujeito a alteração. Link de afiliado: o Festaz pode receber comissão, sem custo extra para você.</div>
+</div></div><h2 class="rel">Ofertas parecidas</h2><div class="grid">${rel.map(card).join("")}</div></div>
 <footer><div class="wrap"><strong>Festaz Ofertas</strong> — ofertas garimpadas em lojas parceiras.</div></footer></body></html>`);
   urls.push(`/oferta/${o.id}/`);
 }

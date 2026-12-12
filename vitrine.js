@@ -16,6 +16,14 @@ var Vitrine = (function () {
     var de = Number(o.preco_antigo), por = Number(o.preco);
     return de > por && por > 0 ? "-" + Math.round((1 - por / de) * 100) + "%" : "";
   }
+  // Busca sem acento: "bebe" acha "bebê". NFD separa letra e sinal combinante;
+  // sem String#normalize (navegador antigo), troca os acentos do portugues.
+  function normaliza(s) {
+    s = String(s == null ? "" : s).toLowerCase();
+    if (s.normalize) return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return s.replace(/[áàâãä]/g, "a").replace(/[éèêë]/g, "e").replace(/[íìîï]/g, "i")
+      .replace(/[óòôõö]/g, "o").replace(/[úùûü]/g, "u").replace(/ç/g, "c").replace(/ñ/g, "n");
+  }
   function nichos(o) {
     return String(o.nichos || "").split(",").map(function (n) { return n.trim(); }).filter(Boolean);
   }
@@ -39,7 +47,7 @@ var Vitrine = (function () {
       '  <div class="corpo"><div class="tit">' + esc(o.titulo) + "</div>" + de + '<div class="preco">' + dinheiro(o.preco) + "</div>\n" +
       '  <div class="loja"><span>' + esc(o.loja) + '</span><span class="btnver">Ver →</span></div></div></a>';
   }
-  return { LOTE: LOTE, esc: esc, dinheiro: dinheiro, desconto: desconto, nichos: nichos, miniatura: miniatura, card: card };
+  return { LOTE: LOTE, esc: esc, dinheiro: dinheiro, desconto: desconto, normaliza: normaliza, nichos: nichos, miniatura: miniatura, card: card };
 })();
 
 if (typeof document !== "undefined") (function (V) {
@@ -157,7 +165,8 @@ if (typeof document !== "undefined") (function (V) {
   }
 
   function buscar() {
-    var nq = (busca.value || "").toLowerCase().trim();
+    var bruto = (busca.value || "").trim(); // grafia original, so para exibir
+    var nq = V.normaliza(bruto);
     if (nq === q) return;
     q = nq;
     if (!q) {
@@ -175,10 +184,10 @@ if (typeof document !== "undefined") (function (V) {
         return;
       }
       falhou = false;
-      recomeca(todas.filter(function (o) { return String(o.titulo || "").toLowerCase().indexOf(nq) >= 0; }));
+      recomeca(todas.filter(function (o) { return V.normaliza(o.titulo).indexOf(nq) >= 0; }));
       var n = lista.length;
-      texto(aviso, n ? n + (n === 1 ? " oferta encontrada" : " ofertas encontradas") + " para “" + nq + "”."
-        : "Nenhuma oferta encontrada para “" + nq + "”.");
+      texto(aviso, n ? n + (n === 1 ? " oferta encontrada" : " ofertas encontradas") + " para “" + bruto + "”."
+        : "Nenhuma oferta encontrada para “" + bruto + "”.");
       var cab = document.querySelector("header"), topo = cab ? cab.offsetHeight : 0;
       var r = aviso ? aviso.getBoundingClientRect().top : grade.getBoundingClientRect().top;
       if (r < topo) window.scrollBy(0, r - topo - 8);
